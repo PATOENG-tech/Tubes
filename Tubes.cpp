@@ -7,12 +7,12 @@ void createListPenumpang(ListPenumpang& LP){
     LP.first = nullptr;
 }
 
-void createListMerah(ListMerah& LM){
-    LM.first = nullptr;
+void createListOrange(ListOrange& LO){
+    LO.first = nullptr;
 }
 
-void createListTerlarang(ListTerlarang& LT){
-    LT.first = nullptr;
+void createListMerah(ListMerah& LM){
+    LM.first = nullptr;
 }
 
 addressPenumpang allocatePenumpang(string id, string nama){
@@ -45,25 +45,28 @@ addressBarang allocateBarang(string nama, int poin, string status, string pelang
     return b;
 }
 
-addressMerah allocateMerah(addressBarang dataBarang){
+addressOrange allocateOrange(string idPenumpang, string namaPenumpang, string kodeKoper, addressBarang dataBarang){
+    addressOrange o = new NodeOrange;
+    o->idPenumpang = idPenumpang;
+    o->namaPenumpang = namaPenumpang;
+    o->kodeKoper = kodeKoper;
+    o->data = dataBarang;
+    o->next = nullptr;
+
+    return o;
+}
+
+addressMerah allocateMerah(string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran){
     addressMerah m = new NodeMerah;
-    m->data = dataBarang;
+    m->idPenumpang = idPenumpang;
+    m->namaPenumpang = namaPenumpang;
+    m->kodeKoper = kodeKoper;
+    m->namaBarang = namaBarang;
+    m->poin = poin;
+    m->pelanggaran = pelanggaran;
     m->next = nullptr;
 
     return m;
-}
-
-addressTerlarang allocateTerlarang(string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran){
-    addressTerlarang t = new NodeTerlarang;
-    t->idPenumpang = idPenumpang;
-    t->namaPenumpang = namaPenumpang;
-    t->kodeKoper = kodeKoper;
-    t->namaBarang = namaBarang;
-    t->poin = poin;
-    t->pelanggaran = pelanggaran;
-    t->next = nullptr;
-
-    return t;
 }
 
 addressPenumpang findPenumpang(ListPenumpang LP, string id){
@@ -105,37 +108,24 @@ addressBarang findBarang(addressKoper k, string nama){
     return nullptr;
 }
 
-bool isInListMerah(ListMerah LM, addressBarang b){
-    addressMerah m = LM.first;
+addressOrange findOrange(ListOrange LO, string idPenumpang, string kodeKoper, string namaBarang){
+    addressOrange o = LO.first;
+    while (o != nullptr) {
+        if (o->idPenumpang == idPenumpang && o->kodeKoper == kodeKoper && o->data != nullptr && o->data->nama == namaBarang) {
+            return o;
+        }
+        o = o->next;
+    }
+    return nullptr;
+}
 
+bool isInListMerah(ListMerah LM, string idPenumpang, string kodeKoper, string namaBarang){
+    addressMerah m = LM.first;
     while (m != nullptr) {
-        if (m->data == b) {
+        if (m->idPenumpang == idPenumpang && m->kodeKoper == kodeKoper && m->namaBarang == namaBarang) {
             return true;
         }
         m = m->next;
-    }
-    return false;
-}
-
-bool findPemilikBarang(ListPenumpang LP, addressBarang x, addressPenumpang& pemilikP, addressKoper& pemilikK){
-    pemilikP = nullptr;
-    pemilikK = nullptr;
-    addressPenumpang p = LP.first;
-    while (p != nullptr) {
-        addressKoper k = p->firstKoper;
-        while (k != nullptr) {
-            addressBarang b = k->firstBarang;
-            while (b != nullptr) {
-                if (b == x) {
-                    pemilikP = p;
-                    pemilikK = k;
-                    return true;
-                }
-                b = b->next;
-            }
-            k = k->next;
-        }
-        p = p->next;
     }
     return false;
 }
@@ -173,6 +163,70 @@ void showAllPenumpang(ListPenumpang LP){
         p = p->next;
         no++;
     }
+}
+
+void cariPenumpang(ListPenumpang LP, string id){
+    addressPenumpang p = findPenumpang(LP, id);
+    if (p == nullptr) {
+        cout << "Penumpang tidak ditemukan." << endl;
+        return;
+    }
+
+    cout << "\nPenumpang ditemukan: " << p->id << " - " << p->nama << endl;
+    cout << "Daftar Koper:" << endl;
+    if (p->firstKoper == nullptr) {
+        cout << "  (Belum ada koper)" << endl;
+        return;
+    }
+
+    addressKoper k = p->firstKoper;
+    int no = 1;
+    while (k != nullptr) {
+        cout << "  " << no << ". " << k->kode << endl;
+        k = k->next;
+        no++;
+    }
+}
+
+bool deletePenumpang(ListPenumpang& LP, ListOrange& LO, string idPenumpang){
+    addressPenumpang prevP = nullptr;
+    addressPenumpang p = LP.first;
+    while (p != nullptr && p->id != idPenumpang) {
+        prevP = p;
+        p = p->next;
+    }
+
+    if (p == nullptr) {
+        cout << "Penumpang tidak ditemukan." << endl;
+        return false;
+    }
+
+    addressKoper k = p->firstKoper;
+    while (k != nullptr) {
+        addressKoper nextK = k->next;
+        addressBarang b = k->firstBarang;
+        while (b != nullptr) {
+            addressBarang nextB = b->next;
+            delete b;
+            b = nextB;
+        }
+        delete k;
+        k = nextK;
+    }
+    p->firstKoper = nullptr;
+
+    deleteOrangeByPenumpang(LO, idPenumpang);
+
+    string namaHapus = p->nama;
+    if (prevP == nullptr) {
+        LP.first = p->next;
+    } else {
+        prevP->next = p->next;
+    }
+    delete p;
+
+    cout << "Penumpang " << idPenumpang << " - " << namaHapus << " berhasil dihapus." << endl;
+    return true;
 }
 
 bool insertKoper(ListPenumpang& LP, string idPenumpang, string kodeKoper){
@@ -221,7 +275,117 @@ void showKoperPenumpang(ListPenumpang LP, string idPenumpang){
     }
 }
 
-bool insertBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poin){
+void cariKoper(ListPenumpang LP, string kodeKoper){
+    addressPenumpang p = LP.first;
+    bool ditemukan = false;
+
+    while (p != nullptr) {
+        addressKoper k = findKoper(p, kodeKoper);
+        if (k != nullptr) {
+            ditemukan = true;
+            cout << "\nKoper ditemukan: " << k->kode << " - Pemilik: " << p->nama << " [" << p->id << "]" << endl;
+            addressBarang b = k->firstBarang;
+            if (b == nullptr) {
+                cout << "  Isi koper: (Kosong)" << endl;
+            } else {
+                int no = 1;
+                while (b != nullptr) {
+                    cout << "  " << no << ". " << b->nama << " (Poin " << b->poin << " - " << b->status << ", " << b->pelanggaran << ")" << endl;
+                    b = b->next;
+                    no++;
+                }
+            }
+        }
+        p = p->next;
+    }
+
+    if (!ditemukan) {
+        cout << "Koper tidak ditemukan." << endl;
+    }
+}
+
+bool deleteKoper(ListPenumpang& LP, ListOrange& LO, string idPenumpang, string kodeKoper){
+    addressPenumpang p = findPenumpang(LP, idPenumpang);
+    if (p == nullptr) {
+        cout << "Penumpang tidak ditemukan." << endl;
+        return false;
+    }
+
+    addressKoper prevK = nullptr;
+    addressKoper k = p->firstKoper;
+    while (k != nullptr && k->kode != kodeKoper) {
+        prevK = k;
+        k = k->next;
+    }
+
+    if (k == nullptr) {
+        cout << "Koper tidak ditemukan." << endl;
+        return false;
+    }
+
+    addressBarang b = k->firstBarang;
+    while (b != nullptr) {
+        addressBarang nextB = b->next;
+        delete b;
+        b = nextB;
+    }
+    k->firstBarang = nullptr;
+
+    deleteOrangeByKoper(LO, idPenumpang, kodeKoper);
+
+    if (prevK == nullptr) {
+        p->firstKoper = k->next;
+    } else {
+        prevK->next = k->next;
+    }
+    delete k;
+
+    cout << "Koper " << kodeKoper << " milik " << p->nama << " berhasil dihapus." << endl;
+    return true;
+}
+
+void attachBarang(addressKoper K, addressBarang B){
+    if (K == nullptr || B == nullptr) {
+        return;
+    }
+    B->next = nullptr;
+    if (K->firstBarang == nullptr) {
+        K->firstBarang = B;
+    } else {
+        addressBarang posisi = K->firstBarang;
+        while (posisi->next != nullptr) {
+            posisi = posisi->next;
+        }
+        posisi->next = B;
+    }
+}
+
+bool detachBarang(addressKoper K, addressBarang B){
+    if (K == nullptr || K->firstBarang == nullptr || B == nullptr) {
+        return false;
+    }
+
+    if (K->firstBarang == B) {
+        K->firstBarang = B->next;
+        B->next = nullptr;
+        return true;
+    }
+
+    addressBarang prev = K->firstBarang;
+    addressBarang posisi = K->firstBarang->next;
+    while (posisi != nullptr) {
+        if (posisi == B) {
+            prev->next = posisi->next;
+            B->next = nullptr;
+            return true;
+        }
+        prev = posisi;
+        posisi = posisi->next;
+    }
+    return false;
+}
+
+bool insertBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poin){
     if (poin < 1 || poin > 3) {
         cout << "Poin harus 1, 2, atau 3." << endl;
         return false;
@@ -239,39 +403,21 @@ bool insertBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string k
         return false;
     }
 
-    if (findBarang(k, namaBarang) != nullptr) {
-        cout << "Barang sudah ada di dalam koper." << endl;
+    if (findBarang(k, namaBarang) != nullptr || findOrange(LO, idPenumpang, kodeKoper, namaBarang) != nullptr) {
+        cout << "Barang sudah tercatat di koper atau List Orange." << endl;
         return false;
     }
 
-    string status;
-    string pelanggaran;
-
     if (poin == 1) {
-        status = "Lampu Hijau";
-        pelanggaran = "Aman";
+        addressBarang b = allocateBarang(namaBarang, 1, "Lampu Hijau", "Aman");
+        attachBarang(k, b);
     } else if (poin == 2) {
-        status = "Kategori Merah";
-        pelanggaran = "Sitaan";
+        addressBarang b = allocateBarang(namaBarang, 2, "Kategori Orange", "Sitaan");
+        insertOrange(LO, p->id, p->nama, k->kode, b);
+        cout << "Barang kategori orange (sitaan) langsung dipindahkan ke List Orange." << endl;
     } else {
-        status = "Kategori Merah";
-        pelanggaran = "Terlarang";
-    }
-
-    addressBarang b = allocateBarang(namaBarang, poin, status, pelanggaran);
-
-    if (k->firstBarang == nullptr) {
-        k->firstBarang = b;
-    } else {
-        addressBarang posisi = k->firstBarang;
-        while (posisi->next != nullptr) {
-            posisi = posisi->next;
-        }
-        posisi->next = b;
-    }
-
-    if (poin >= 2) {
-        insertMerah(LM, b);
+        insertMerah(LM, p->id, p->nama, k->kode, namaBarang, 3, "Terlarang");
+        cout << "Barang kategori merah (terlarang) langsung disita dan dipindahkan ke List Merah." << endl;
     }
 
     return true;
@@ -305,12 +451,197 @@ void showBarangKoper(ListPenumpang LP, string idPenumpang, string kodeKoper){
     }
 }
 
-void insertMerah(ListMerah& LM, addressBarang B){
-    if (B == nullptr || isInListMerah(LM, B)) {
+void cariBarang(ListPenumpang LP, ListOrange LO, ListMerah LM, string namaBarang){
+    bool ditemukan = false;
+    cout << "\nHasil Pencarian Barang (" << namaBarang << "):" << endl;
+
+    addressPenumpang p = LP.first;
+    while (p != nullptr) {
+        addressKoper k = p->firstKoper;
+        while (k != nullptr) {
+            addressBarang b = findBarang(k, namaBarang);
+            if (b != nullptr) {
+                ditemukan = true;
+                cout << "- Ditemukan di Koper " << k->kode << " milik " << p->nama << " [" << p->id << "]"
+                     << " (Poin " << b->poin << " - " << b->status << ", " << b->pelanggaran << ")" << endl;
+            }
+            k = k->next;
+        }
+        p = p->next;
+    }
+
+    addressOrange o = LO.first;
+    while (o != nullptr) {
+        if (o->data != nullptr && o->data->nama == namaBarang) {
+            ditemukan = true;
+            cout << "- Ditemukan di List Orange (asal Koper " << o->kodeKoper << " milik " << o->namaPenumpang << " [" << o->idPenumpang << "])"
+                 << " (Poin " << o->data->poin << " - " << o->data->status << ", " << o->data->pelanggaran << ")" << endl;
+        }
+        o = o->next;
+    }
+
+    addressMerah m = LM.first;
+    while (m != nullptr) {
+        if (m->namaBarang == namaBarang) {
+            ditemukan = true;
+            cout << "- Ditemukan di List Merah (asal Koper " << m->kodeKoper << " milik " << m->namaPenumpang << " [" << m->idPenumpang << "])"
+                 << " (Poin " << m->poin << " - Kategori Merah, " << m->pelanggaran << ")" << endl;
+        }
+        m = m->next;
+    }
+
+    if (!ditemukan) {
+        cout << "Barang tidak ditemukan." << endl;
+    }
+}
+
+bool deleteBarang(ListPenumpang& LP, ListOrange& LO, ListMerah LM, string idPenumpang, string kodeKoper, string namaBarang){
+    addressPenumpang p = findPenumpang(LP, idPenumpang);
+    if (p == nullptr) {
+        cout << "Penumpang tidak ditemukan." << endl;
+        return false;
+    }
+
+    addressKoper k = findKoper(p, kodeKoper);
+    if (k == nullptr) {
+        cout << "Koper tidak ditemukan." << endl;
+        return false;
+    }
+
+    addressBarang bKoper = findBarang(k, namaBarang);
+    if (bKoper != nullptr) {
+        detachBarang(k, bKoper);
+        delete bKoper;
+        cout << "Barang " << namaBarang << " berhasil dihapus dari koper " << kodeKoper << "." << endl;
+        return true;
+    }
+
+    addressOrange oNode = findOrange(LO, idPenumpang, kodeKoper, namaBarang);
+    if (oNode != nullptr) {
+        addressBarang b = detachOrange(LO, idPenumpang, kodeKoper, namaBarang);
+        delete b;
+        cout << "Barang " << namaBarang << " berhasil dihapus dari List Orange." << endl;
+        return true;
+    }
+
+    if (isInListMerah(LM, idPenumpang, kodeKoper, namaBarang)) {
+        cout << "Barang kategori merah (terlarang) sudah disita di List Merah dan tidak dapat dihapus." << endl;
+    } else {
+        cout << "Barang tidak ditemukan." << endl;
+    }
+    return false;
+}
+
+void insertOrange(ListOrange& LO, string idPenumpang, string namaPenumpang, string kodeKoper, addressBarang B){
+    if (B == nullptr || findOrange(LO, idPenumpang, kodeKoper, B->nama) != nullptr) {
         return;
     }
 
-    addressMerah m = allocateMerah(B);
+    addressOrange o = allocateOrange(idPenumpang, namaPenumpang, kodeKoper, B);
+    if (LO.first == nullptr) {
+        LO.first = o;
+    } else {
+        addressOrange posisi = LO.first;
+        while (posisi->next != nullptr) {
+            posisi = posisi->next;
+        }
+        posisi->next = o;
+    }
+}
+
+addressBarang detachOrange(ListOrange& LO, string idPenumpang, string kodeKoper, string namaBarang){
+    if (LO.first == nullptr) {
+        return nullptr;
+    }
+
+    if (LO.first->idPenumpang == idPenumpang && LO.first->kodeKoper == kodeKoper && LO.first->data != nullptr && LO.first->data->nama == namaBarang) {
+        addressOrange del = LO.first;
+        addressBarang b = del->data;
+        LO.first = del->next;
+        delete del;
+        return b;
+    }
+
+    addressOrange prev = LO.first;
+    addressOrange posisi = LO.first->next;
+    while (posisi != nullptr) {
+        if (posisi->idPenumpang == idPenumpang && posisi->kodeKoper == kodeKoper && posisi->data != nullptr && posisi->data->nama == namaBarang) {
+            addressBarang b = posisi->data;
+            prev->next = posisi->next;
+            delete posisi;
+            return b;
+        }
+        prev = posisi;
+        posisi = posisi->next;
+    }
+    return nullptr;
+}
+
+void deleteOrangeByKoper(ListOrange& LO, string idPenumpang, string kodeKoper){
+    addressOrange prev = nullptr;
+    addressOrange curr = LO.first;
+    while (curr != nullptr) {
+        if (curr->idPenumpang == idPenumpang && curr->kodeKoper == kodeKoper) {
+            addressOrange del = curr;
+            curr = curr->next;
+            if (prev == nullptr) {
+                LO.first = curr;
+            } else {
+                prev->next = curr;
+            }
+            if (del->data != nullptr) {
+                delete del->data;
+            }
+            delete del;
+        } else {
+            prev = curr;
+            curr = curr->next;
+        }
+    }
+}
+
+void deleteOrangeByPenumpang(ListOrange& LO, string idPenumpang){
+    addressOrange prev = nullptr;
+    addressOrange curr = LO.first;
+    while (curr != nullptr) {
+        if (curr->idPenumpang == idPenumpang) {
+            addressOrange del = curr;
+            curr = curr->next;
+            if (prev == nullptr) {
+                LO.first = curr;
+            } else {
+                prev->next = curr;
+            }
+            if (del->data != nullptr) {
+                delete del->data;
+            }
+            delete del;
+        } else {
+            prev = curr;
+            curr = curr->next;
+        }
+    }
+}
+
+void showListOrange(ListOrange LO){
+    cout << "\nDaftar Barang Kategori Orange (Sitaan):" << endl;
+    if (LO.first == nullptr) {
+        cout << "Kosong." << endl;
+        return;
+    }
+
+    addressOrange o = LO.first;
+    int no = 1;
+    while (o != nullptr) {
+        cout << no << ". " << o->data->nama << " (Poin " << o->data->poin << " - " << o->data->pelanggaran << ")"
+             << " - Pemilik: " << o->namaPenumpang << " [" << o->idPenumpang << "] (" << o->kodeKoper << ")" << endl;
+        o = o->next;
+        no++;
+    }
+}
+
+void insertMerah(ListMerah& LM, string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran){
+    addressMerah m = allocateMerah(idPenumpang, namaPenumpang, kodeKoper, namaBarang, poin, pelanggaran);
     if (LM.first == nullptr) {
         LM.first = m;
     } else {
@@ -322,33 +653,8 @@ void insertMerah(ListMerah& LM, addressBarang B){
     }
 }
 
-void deleteMerahByBarang(ListMerah& LM, addressBarang B){
-    if (LM.first == nullptr || B == nullptr) {
-        return;
-    }
-
-    if (LM.first->data == B) {
-        addressMerah del = LM.first;
-        LM.first = del->next;
-        delete del;
-        return;
-    }
-
-    addressMerah prev = LM.first;
-    addressMerah posisi = LM.first->next;
-    while (posisi != nullptr) {
-        if (posisi->data == B) {
-            prev->next = posisi->next;
-            delete posisi;
-            return;
-        }
-        prev = posisi;
-        posisi = posisi->next;
-    }
-}
-
-void showListMerah(ListPenumpang LP, ListMerah LM){
-    cout << "\nList Kategori Merah:" << endl;
+void showListMerah(ListMerah LM){
+    cout << "\nDaftar Barang Kategori Merah (Terlarang):" << endl;
     if (LM.first == nullptr) {
         cout << "Kosong." << endl;
         return;
@@ -357,53 +663,16 @@ void showListMerah(ListPenumpang LP, ListMerah LM){
     addressMerah m = LM.first;
     int no = 1;
     while (m != nullptr) {
-        addressPenumpang pemilikP = nullptr;
-        addressKoper pemilikK = nullptr;
-        findPemilikBarang(LP, m->data, pemilikP, pemilikK);
-
-        cout << no << ". " << m->data->nama << " (Poin " << m->data->poin << " - " << m->data->pelanggaran << ")";
-        if (pemilikP != nullptr && pemilikK != nullptr) {
-            cout << " - Pemilik: " << pemilikP->nama << " (" << pemilikK->kode << ")";
-        }
-        cout << endl;
+        cout << no << ". " << m->namaBarang << " (Poin " << m->poin << " - " << m->pelanggaran << ")"
+             << " - Pemilik: " << m->namaPenumpang << " [" << m->idPenumpang << "] (" << m->kodeKoper << ")" << endl;
         m = m->next;
         no++;
     }
 }
 
-void insertTerlarang(ListTerlarang& LT, string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran){
-    addressTerlarang t = allocateTerlarang(idPenumpang, namaPenumpang, kodeKoper, namaBarang, poin, pelanggaran);
-    if (LT.first == nullptr) {
-        LT.first = t;
-    } else {
-        addressTerlarang posisi = LT.first;
-        while (posisi->next != nullptr) {
-            posisi = posisi->next;
-        }
-        posisi->next = t;
-    }
-}
-
-void showListTerlarang(ListTerlarang LT){
-    cout << "\nList Barang Terlarang (Dihapus):" << endl;
-    if (LT.first == nullptr) {
-        cout << "Kosong." << endl;
-        return;
-    }
-
-    addressTerlarang t = LT.first;
-    int no = 1;
-    while (t != nullptr) {
-        cout << no << ". " << t->namaBarang << " (Poin " << t->poin << " - " << t->pelanggaran << ")"
-             << " - Pemilik: " << t->namaPenumpang << " [" << t->idPenumpang << "] (" << t->kodeKoper << ")" << endl;
-        t = t->next;
-        no++;
-    }
-}
-
-bool pindahStatusKeMerah(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poinBaru){
+bool pindahStatusBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poinBaru){
     if (poinBaru < 2 || poinBaru > 3) {
-        cout << "Poin kategori merah harus 2 atau 3." << endl;
+        cout << "Poin baru harus 2 (Orange/Sitaan) atau 3 (Merah/Terlarang)." << endl;
         return false;
     }
 
@@ -419,26 +688,43 @@ bool pindahStatusKeMerah(ListPenumpang& LP, ListMerah& LM, string idPenumpang, s
         return false;
     }
 
-    addressBarang b = findBarang(k, namaBarang);
-    if (b == nullptr) {
-        cout << "Barang tidak ditemukan." << endl;
+    addressBarang bKoper = findBarang(k, namaBarang);
+    addressOrange oNode = findOrange(LO, idPenumpang, kodeKoper, namaBarang);
+
+    if (bKoper == nullptr && oNode == nullptr) {
+        cout << "Barang tidak ditemukan di dalam koper maupun List Orange." << endl;
         return false;
     }
 
-    b->poin = poinBaru;
-    b->status = "Kategori Merah";
-    if (poinBaru == 3) {
-        b->pelanggaran = "Terlarang";
+    if (poinBaru == 2) {
+        if (oNode != nullptr) {
+            cout << "Barang sudah berada di List Orange." << endl;
+            return false;
+        }
+        detachBarang(k, bKoper);
+        bKoper->poin = 2;
+        bKoper->status = "Kategori Orange";
+        bKoper->pelanggaran = "Sitaan";
+        insertOrange(LO, p->id, p->nama, k->kode, bKoper);
+        cout << "Barang dipindahkan sepenuhnya dari koper ke List Orange (Poin 2 - Sitaan)." << endl;
     } else {
-        b->pelanggaran = "Sitaan";
+        if (oNode != nullptr) {
+            addressBarang b = detachOrange(LO, idPenumpang, kodeKoper, namaBarang);
+            insertMerah(LM, p->id, p->nama, k->kode, b->nama, 3, "Terlarang");
+            delete b;
+            cout << "Barang dipindahkan sepenuhnya dari List Orange ke List Merah (Poin 3 - Terlarang)." << endl;
+        } else {
+            detachBarang(k, bKoper);
+            insertMerah(LM, p->id, p->nama, k->kode, bKoper->nama, 3, "Terlarang");
+            delete bKoper;
+            cout << "Barang dipindahkan sepenuhnya dari koper ke List Merah (Poin 3 - Terlarang)." << endl;
+        }
     }
-    insertMerah(LM, b);
 
-    cout << "Barang dipindahkan ke List Merah (Poin " << poinBaru << ")." << endl;
     return true;
 }
 
-bool kembalikanBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang){
+bool kembalikanBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang){
     addressPenumpang p = findPenumpang(LP, idPenumpang);
     if (p == nullptr) {
         cout << "Penumpang tidak ditemukan." << endl;
@@ -451,83 +737,25 @@ bool kembalikanBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, stri
         return false;
     }
 
-    addressBarang b = findBarang(k, namaBarang);
-    if (b == nullptr) {
-        cout << "Barang tidak ditemukan." << endl;
-        return false;
-    }
-
-    if (b->poin == 2) {
-        deleteMerahByBarang(LM, b);
+    addressOrange oNode = findOrange(LO, idPenumpang, kodeKoper, namaBarang);
+    if (oNode != nullptr) {
+        addressBarang b = detachOrange(LO, idPenumpang, kodeKoper, namaBarang);
         b->poin = 1;
         b->status = "Lampu Hijau";
         b->pelanggaran = "Aman";
-        cout << "Barang dikembalikan ke pemilik koper." << endl;
+        attachBarang(k, b);
+        cout << "Barang dikembalikan dari List Orange ke koper pemilik." << endl;
         return true;
-    } else if (b->poin == 3) {
-        cout << "Barang terlarang tidak bisa dikembalikan." << endl;
-        return false;
+    }
+
+    if (findBarang(k, namaBarang) != nullptr) {
+        cout << "Barang sudah aman di dalam koper." << endl;
+    } else if (isInListMerah(LM, idPenumpang, kodeKoper, namaBarang)) {
+        cout << "Barang kategori merah (terlarang) sudah disita dan tidak bisa dikembalikan." << endl;
     } else {
-        cout << "Barang sudah aman." << endl;
-        return false;
-    }
-}
-
-bool deleteBarang(addressKoper K, addressBarang B){
-    if (K == nullptr || K->firstBarang == nullptr || B == nullptr) {
-        return false;
-    }
-
-    if (K->firstBarang == B) {
-        K->firstBarang = B->next;
-        delete B;
-        return true;
-    }
-
-    addressBarang prev = K->firstBarang;
-    addressBarang posisi = K->firstBarang->next;
-    while (posisi != nullptr) {
-        if (posisi == B) {
-            prev->next = posisi->next;
-            delete posisi;
-            return true;
-        }
-        prev = posisi;
-        posisi = posisi->next;
+        cout << "Barang tidak ditemukan." << endl;
     }
     return false;
-}
-
-void sitaBarang(ListPenumpang& LP, ListMerah& LM, ListTerlarang& LT, string idPenumpang, string kodeKoper, string namaBarang){
-    addressPenumpang p = findPenumpang(LP, idPenumpang);
-    if (p == nullptr) {
-        cout << "Penumpang tidak ditemukan." << endl;
-        return;
-    }
-
-    addressKoper k = findKoper(p, kodeKoper);
-    if (k == nullptr) {
-        cout << "Koper tidak ditemukan." << endl;
-        return;
-    }
-
-    addressBarang b = findBarang(k, namaBarang);
-    if (b == nullptr) {
-        cout << "Barang tidak ditemukan." << endl;
-        return;
-    }
-
-    if (b->poin == 3) {
-        insertTerlarang(LT, p->id, p->nama, k->kode, b->nama, b->poin, b->pelanggaran);
-        deleteMerahByBarang(LM, b);
-        deleteBarang(k, b);
-        cout << "Barang terlarang dihapus dan dipindahkan ke List Terlarang." << endl;
-    } else if (b->poin == 2) {
-        insertMerah(LM, b);
-        cout << "Barang sitaan tetap di List Merah (bisa dikembalikan)." << endl;
-    } else {
-        cout << "Barang aman, tidak dihapus." << endl;
-    }
 }
 
 void showAllData(ListPenumpang LP){

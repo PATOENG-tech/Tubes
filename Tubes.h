@@ -9,8 +9,8 @@ using namespace std;
 typedef struct Barang *addressBarang;
 typedef struct Koper *addressKoper;
 typedef struct Penumpang *addressPenumpang;
+typedef struct NodeOrange *addressOrange;
 typedef struct NodeMerah *addressMerah;
-typedef struct NodeTerlarang *addressTerlarang;
 
 struct Barang {
     string nama;
@@ -33,70 +33,81 @@ struct Penumpang {
     addressPenumpang next;
 };
 
-struct NodeMerah {
+struct NodeOrange {
+    string idPenumpang;
+    string namaPenumpang;
+    string kodeKoper;
     addressBarang data;
-    addressMerah next;
+    addressOrange next;
 };
 
-struct NodeTerlarang {
+struct NodeMerah {
     string idPenumpang;
     string namaPenumpang;
     string kodeKoper;
     string namaBarang;
     int poin;
     string pelanggaran;
-    addressTerlarang next;
+    addressMerah next;
 };
 
 struct ListPenumpang {
     addressPenumpang first;
 };
 
+struct ListOrange {
+    addressOrange first;
+};
+
 struct ListMerah {
     addressMerah first;
 };
 
-struct ListTerlarang {
-    addressTerlarang first;
-};
-
 void createListPenumpang(ListPenumpang& LP);
+void createListOrange(ListOrange& LO);
 void createListMerah(ListMerah& LM);
-void createListTerlarang(ListTerlarang& LT);
 
 addressPenumpang allocatePenumpang(string id, string nama);
 addressKoper allocateKoper(string kode);
 addressBarang allocateBarang(string nama, int poin, string status, string pelanggaran);
-addressMerah allocateMerah(addressBarang dataBarang);
-addressTerlarang allocateTerlarang(string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran);
+addressOrange allocateOrange(string idPenumpang, string namaPenumpang, string kodeKoper, addressBarang dataBarang);
+addressMerah allocateMerah(string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran);
 
 addressPenumpang findPenumpang(ListPenumpang LP, string id);
 addressKoper findKoper(addressPenumpang p, string kode);
 addressBarang findBarang(addressKoper k, string nama);
-bool isInListMerah(ListMerah LM, addressBarang b);
-bool findPemilikBarang(ListPenumpang LP, addressBarang x, addressPenumpang& pemilikP, addressKoper& pemilikK);
+addressOrange findOrange(ListOrange LO, string idPenumpang, string kodeKoper, string namaBarang);
+bool isInListMerah(ListMerah LM, string idPenumpang, string kodeKoper, string namaBarang);
 
 bool insertPenumpang(ListPenumpang& LP, string id, string nama);
 void showAllPenumpang(ListPenumpang LP);
+void cariPenumpang(ListPenumpang LP, string id);
+bool deletePenumpang(ListPenumpang& LP, ListOrange& LO, string idPenumpang);
 
 bool insertKoper(ListPenumpang& LP, string idPenumpang, string kodeKoper);
 void showKoperPenumpang(ListPenumpang LP, string idPenumpang);
+void cariKoper(ListPenumpang LP, string kodeKoper);
+bool deleteKoper(ListPenumpang& LP, ListOrange& LO, string idPenumpang, string kodeKoper);
 
-bool insertBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poin);
+void attachBarang(addressKoper K, addressBarang B);
+bool detachBarang(addressKoper K, addressBarang B);
+
+bool insertBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poin);
 void showBarangKoper(ListPenumpang LP, string idPenumpang, string kodeKoper);
+void cariBarang(ListPenumpang LP, ListOrange LO, ListMerah LM, string namaBarang);
+bool deleteBarang(ListPenumpang& LP, ListOrange& LO, ListMerah LM, string idPenumpang, string kodeKoper, string namaBarang);
 
-void insertMerah(ListMerah& LM, addressBarang B);
-void deleteMerahByBarang(ListMerah& LM, addressBarang B);
-void showListMerah(ListPenumpang LP, ListMerah LM);
+void insertOrange(ListOrange& LO, string idPenumpang, string namaPenumpang, string kodeKoper, addressBarang B);
+addressBarang detachOrange(ListOrange& LO, string idPenumpang, string kodeKoper, string namaBarang);
+void deleteOrangeByKoper(ListOrange& LO, string idPenumpang, string kodeKoper);
+void deleteOrangeByPenumpang(ListOrange& LO, string idPenumpang);
+void showListOrange(ListOrange LO);
 
-void insertTerlarang(ListTerlarang& LT, string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran);
-void showListTerlarang(ListTerlarang LT);
+void insertMerah(ListMerah& LM, string idPenumpang, string namaPenumpang, string kodeKoper, string namaBarang, int poin, string pelanggaran);
+void showListMerah(ListMerah LM);
 
-bool pindahStatusKeMerah(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poinBaru);
-bool kembalikanBarang(ListPenumpang& LP, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang);
-
-bool deleteBarang(addressKoper K, addressBarang B);
-void sitaBarang(ListPenumpang& LP, ListMerah& LM, ListTerlarang& LT, string idPenumpang, string kodeKoper, string namaBarang);
+bool pindahStatusBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang, int poinBaru);
+bool kembalikanBarang(ListPenumpang& LP, ListOrange& LO, ListMerah& LM, string idPenumpang, string kodeKoper, string namaBarang);
 
 void showAllData(ListPenumpang LP);
 
